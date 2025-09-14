@@ -15,8 +15,8 @@ dependencies:
     specifier: ^3.13.0
     version: 3.13.0
   three:
-    specifier: ^0.180.0
-    version: 0.180.0
+    specifier: 0.120.0
+    version: 0.120.0
   tweakpane:
     specifier: ^4.0.5
     version: 4.0.5
@@ -2784,8 +2784,8 @@ packages:
       escape-string-regexp: 1.0.5
     dev: true
 
-  /three@0.180.0:
-    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
+  /three@0.120.0:
+    resolution: {integrity: sha512-Swffpi3EAHWkmqC1MagKEzR5XgwkDiyeWI3M7vkGbBc0xhq2LcQmJj5DqBruLkrgcZQ+fM/+fSQBU1tDvggO4A==}
     dev: false
 
   /tiny-inflate@1.0.3:

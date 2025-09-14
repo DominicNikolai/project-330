@@ -11,10 +11,23 @@ const favicon = baseUrl('/assets/favicon.webp');
     <meta name='viewport' content='width=device-width' />
     <link rel='icon' type='image/svg+xml' href={favicon} />
     <meta name='google' content='notranslate' />
-    <title>Project</title>
+    <title>330</title>
   </head>
   <body>
-    <slot />
+    <div class='banner'>
+      You can zoom in and click and drag to explore the scene.
+    </div>
+    <div class='webgl'></div>
+
+    <script type='importmap'>
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script is:inline src="./script/script.js"></script>
   </body>
 </html>
 
