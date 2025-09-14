@@ -1,7 +1,6 @@
-
-import * as THREE from 'three';
-import { createNoise2D } from "https://esm.sh/simplex-noise";
- import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from 'https://unpkg.com/three@0.161.0/build/three.module.js';
+import { createNoise2D } from 'https://esm.sh/simplex-noise';
+import { OrbitControls } from 'https://unpkg.com/three@0.161.0/examples/jsm/controls/OrbitControls.js';
 
 let theta,
   phi,
@@ -104,7 +103,7 @@ class Effect {
     this.stars.material.map = this.textures.flare2;
 
     // Uses ResizeObserver to handle responsive resizing
-    const container = document.querySelector(".webgl");
+    const container = document.querySelector('.webgl');
     this.resizeObserver = new ResizeObserver(() => this.onResize());
     this.resizeObserver.observe(container);
 
@@ -112,18 +111,16 @@ class Effect {
     this.limitFPS(1 / 60);
   }
 
-
-
   //MARK: -threeInit
   // Sets up the core Three.js components: renderer, scene, camera, lighting, controls
   threeInit() {
-    const container = document.querySelector(".webgl");
+    const container = document.querySelector('.webgl');
 
     this.renderer = new THREE.WebGLRenderer({
-      powerPreference: "high-performance",
+      powerPreference: 'high-performance',
       alpha: true,
       antialias: true,
-      stencil: false,
+      stencil: false
     });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setPixelRatio(window.devicePixelRatio);
@@ -141,19 +138,19 @@ class Effect {
 
     this.clock = new THREE.Clock();
 
-    const directionalLight = new THREE.DirectionalLight("#fff", 3);
+    const directionalLight = new THREE.DirectionalLight('#fff', 3);
     directionalLight.position.set(0, 50, -20);
     this.scene.add(directionalLight);
 
-    let ambientLight = new THREE.AmbientLight("#ffffff", 1);
+    let ambientLight = new THREE.AmbientLight('#ffffff', 1);
     ambientLight.position.set(0, -20, -40);
     this.scene.add(ambientLight);
-    
+
     // OrbitControls automatically rotates the camera around the scene
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 5;
-   this.controls.maxDistance = 350;
+    this.controls.maxDistance = 350;
     this.controls.minDistance = 150;
     this.controls.enablePan = false;
   }
@@ -162,16 +159,16 @@ class Effect {
   // Loads all textures asynchronously
   textureLoader() {
     const textureLoader = new THREE.TextureLoader();
-     textureLoader.crossOrigin = 'anonymous';
+    textureLoader.crossOrigin = 'anonymous';
     const textureMap = {
-      sky: "https://i.ibb.co/HC0vxMw/sky2.jpg",
-      star: "https://i.ibb.co/NpJzwns/star.jpg",
-      flare1: "https://i.ibb.co/TRsJ1tm/p1.png",
-      flare2: "https://i.ibb.co/YQcTCRG/p2.png",
-      flare3: "https://i.ibb.co/v1S8YW7/p7.png",
-      planet1: "https://i.ibb.co/s1cZDnM/planet1.webp",
-      planet2: "https://i.ibb.co/Lt5Kn7y/planet2.webp",
-      planet3: "https://i.ibb.co/T8V57p4/planet3.webp",
+      sky: 'https://i.ibb.co/HC0vxMw/sky2.jpg',
+      star: 'https://i.ibb.co/NpJzwns/star.jpg',
+      flare1: 'https://i.ibb.co/TRsJ1tm/p1.png',
+      flare2: 'https://i.ibb.co/YQcTCRG/p2.png',
+      flare3: 'https://i.ibb.co/v1S8YW7/p7.png',
+      planet1: 'https://i.ibb.co/s1cZDnM/planet1.webp',
+      planet2: 'https://i.ibb.co/Lt5Kn7y/planet2.webp',
+      planet3: 'https://i.ibb.co/T8V57p4/planet3.webp'
     };
 
     return Promise.all(
@@ -179,14 +176,14 @@ class Effect {
         return new Promise((resolve, reject) => {
           textureLoader.load(
             path,
-            (texture) => {
+            texture => {
               texture.colorSpace = THREE.SRGBColorSpace;
               texture.anisotropy = 16;
               this.textures[key] = texture;
               resolve(true);
             },
             undefined,
-            (error) => reject(`Error loading texture ${path}: ${error}`)
+            error => reject(`Error loading texture ${path}: ${error}`)
           );
         });
       })
@@ -218,7 +215,7 @@ class Effect {
     //MARK: ---sphere Background1
     let geometrySphereBg = new THREE.SphereGeometry(90, 50, 50);
     let materialSphereBg = new THREE.MeshBasicMaterial({
-      side: THREE.BackSide,
+      side: THREE.BackSide
     });
     this.sphereBg = new THREE.Mesh(geometrySphereBg, materialSphereBg);
     this.sphereBg.position.set(0, 0, 0);
@@ -236,7 +233,7 @@ class Effect {
       total: 200,
       transparent: true,
       max: 130,
-      min: 130,
+      min: 130
     });
     this.scene.add(this.pointStars);
 
@@ -247,7 +244,7 @@ class Effect {
       transparent: true,
       max: 33,
       min: 25,
-      pointY: 0,
+      pointY: 0
     });
     this.scene.add(this.pointStars2);
 
@@ -257,7 +254,7 @@ class Effect {
       total: 1,
       transparent: true,
       max: 25,
-      min: 25,
+      min: 25
     });
     this.scene.add(this.pointComet1);
 
@@ -267,7 +264,7 @@ class Effect {
       total: 1,
       transparent: false,
       max: 60,
-      min: 40,
+      min: 40
     });
     // Red planet
     this.planet2 = createPointParticles({
@@ -275,7 +272,7 @@ class Effect {
       total: 1,
       transparent: false,
       max: 60,
-      min: 40,
+      min: 40
     });
     // Moon-like planet
     this.planet3 = createPointParticles({
@@ -283,7 +280,7 @@ class Effect {
       total: 1,
       transparent: false,
       max: 60,
-      min: 40,
+      min: 40
     });
     this.scene.add(this.planet1);
     this.scene.add(this.planet2);
@@ -297,7 +294,7 @@ class Effect {
       transparent = true,
       max = 150,
       min = 70,
-      pointY,
+      pointY
     }) {
       const positions = new Float32Array(total * 3);
       const originalY = new Float32Array(total);
@@ -318,22 +315,20 @@ class Effect {
 
       const pointGeometry = new THREE.BufferGeometry();
       pointGeometry.setAttribute(
-        "position",
+        'position',
         new THREE.BufferAttribute(positions, 3)
       );
       pointGeometry.setAttribute(
-        "originalY",
+        'originalY',
         new THREE.BufferAttribute(originalY, 1)
       );
 
-      let blending = transparent
-        ? THREE.AdditiveBlending
-        : THREE.NormalBlending;
+      let blending = transparent ? THREE.AdditiveBlending : THREE.NormalBlending;
       const pointMaterial = new THREE.PointsMaterial({
         size: size,
         blending: blending,
         transparent: true,
-        depthWrite: false,
+        depthWrite: false
       });
 
       return new THREE.Points(pointGeometry, pointMaterial);
@@ -368,15 +363,15 @@ class Effect {
 
     const starsGeometry = new THREE.BufferGeometry();
     starsGeometry.setAttribute(
-      "position",
+      'position',
       new THREE.BufferAttribute(positions, 3)
     );
     starsGeometry.setAttribute(
-      "velocity",
+      'velocity',
       new THREE.BufferAttribute(velocities, 1)
     );
     starsGeometry.setAttribute(
-      "startPosition",
+      'startPosition',
       new THREE.BufferAttribute(startPositions, 3)
     );
 
@@ -385,10 +380,10 @@ class Effect {
       transparent: true,
       opacity: 0.8,
       blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      depthWrite: false
     });
     this.stars = new THREE.Points(starsGeometry, starsMaterial);
-    this.stars.name = "moving_stars";
+    this.stars.name = 'moving_stars';
     this.stars.visible = false;
     this.scene.add(this.stars);
   }
@@ -688,10 +683,8 @@ class Effect {
 
       centeringSpeed = 0.02 * easingCenter;
       positionsCenter.array[i * 3] = xCenter + (0 - xCenter) * centeringSpeed;
-      positionsCenter.array[i * 3 + 1] =
-        yCenter + (0 - yCenter) * centeringSpeed;
-      positionsCenter.array[i * 3 + 2] =
-        zCenter + (0 - zCenter) * centeringSpeed;
+      positionsCenter.array[i * 3 + 1] = yCenter + (0 - yCenter) * centeringSpeed;
+      positionsCenter.array[i * 3 + 2] = zCenter + (0 - zCenter) * centeringSpeed;
 
       this.pointStars2.material.opacity = 1 - easingCenter;
 
@@ -734,16 +727,16 @@ class Effect {
       zPointContr +
       (targetZPointContr - zPointContr) * contractionSpeedPointContr;
   }
-  
-    bannerInit() {
-    const banner = document.querySelector(".banner");
+
+  bannerInit() {
+    const banner = document.querySelector('.banner');
     const controls = this.controls;
 
     // Function to hide banner
     const hideBanner = () => {
       if (!this.hasInteracted && banner) {
-        banner.style.opacity = "0";
-        banner.style.transition = "opacity 0.5s ease";
+        banner.style.opacity = '0';
+        banner.style.transition = 'opacity 0.5s ease';
         // Remove banner from DOM after fade out
         setTimeout(() => {
           banner.remove();
@@ -753,14 +746,13 @@ class Effect {
     };
 
     // Listen for scroll/zoom
-    window.addEventListener("wheel", hideBanner, { once: true });
+    window.addEventListener('wheel', hideBanner, { once: true });
 
     // Listen for drag start
-    this.renderer.domElement.addEventListener("pointerdown", hideBanner, {
-      once: true,
+    this.renderer.domElement.addEventListener('pointerdown', hideBanner, {
+      once: true
     });
   }
-  
 }
 
 const effect = new Effect();
