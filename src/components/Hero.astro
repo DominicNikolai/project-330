@@ -1,1 +1,294 @@
-<div id="canvas_container"></div>
+<div id='canvas_container'></div>
+
+<script>
+  // src/main.ts
+  // Modernized Three.js scene
+  // Author: Adapted from isladjan's archived code
+  // Modernized by ChatGPT with TypeScript
+
+  import * as THREE from 'three';
+
+  class App {
+    private renderer: THREE.WebGLRenderer;
+    private camera: THREE.PerspectiveCamera;
+    private scene: THREE.Scene;
+    private clock: THREE.Clock;
+    private planet: THREE.Mesh;
+    private moon: THREE.Mesh;
+    private sphereBg: THREE.Mesh;
+    private terrain: THREE.Mesh;
+    private terrainGeometry: THREE.PlaneGeometry;
+    private linesGeometry: THREE.BufferGeometry;
+    private l_positionAttr: THREE.BufferAttribute;
+    private l_vertex_Array: Float32Array;
+    private l_velocity_Array: Float32Array;
+
+    private container: HTMLElement;
+    private timeoutDebounce: number | undefined;
+    private frame = 0;
+    private cameraDx = 0.05;
+    private count = 0;
+    private t = 0;
+    private delta = 0;
+
+    private lineTotal = 1000;
+
+    constructor(containerId: string) {
+      const container = document.getElementById(containerId);
+      if (!container) {
+        throw new Error(`Container #${containerId} not found`);
+      }
+      this.container = container;
+
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color('#000000');
+      this.scene.fog = new THREE.Fog('#3c1e02', 0.5, 50);
+
+      this.camera = new THREE.PerspectiveCamera(
+        55,
+        container.clientWidth / container.clientHeight,
+        0.01,
+        1000
+      );
+      this.camera.position.set(0, 1, 32);
+
+      const pointLight1 = new THREE.PointLight('#ffffff', 1, 0);
+      pointLight1.position.set(0, 30, 30);
+      this.scene.add(pointLight1);
+
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true
+      });
+      this.renderer.setSize(container.clientWidth, container.clientHeight);
+      this.renderer.setPixelRatio(window.devicePixelRatio);
+      container.appendChild(this.renderer.domElement);
+
+      this.clock = new THREE.Clock();
+
+      const loader = new THREE.TextureLoader();
+
+      // Planet
+      const texturePlanet = loader.load(
+        'https://i.ibb.co/h94JBXy/saturn3-ljge5g.jpg'
+      );
+      texturePlanet.anisotropy = 16;
+      const planetGeometry = new THREE.SphereGeometry(10, 50, 50);
+      const planetMaterial = new THREE.MeshLambertMaterial({
+        map: texturePlanet,
+        fog: false
+      });
+      this.planet = new THREE.Mesh(planetGeometry, planetMaterial);
+      this.planet.position.set(0, 8, -30);
+      this.scene.add(this.planet);
+
+      // Moon
+      const textureMoon = loader.load('https://i.ibb.co/64zn361/moon-ndengb.jpg');
+      textureMoon.anisotropy = 16;
+      const moonGeometry = new THREE.SphereGeometry(2, 32, 32);
+      const moonMaterial = new THREE.MeshPhongMaterial({
+        map: textureMoon,
+        fog: false
+      });
+      this.moon = new THREE.Mesh(moonGeometry, moonMaterial);
+      this.moon.position.set(0, 8, 0);
+      this.scene.add(this.moon);
+
+      // Sphere Background
+      const textureSphereBg = loader.load(
+        'https://i.ibb.co/JCsHJpp/stars2-qx9prz.jpg'
+      );
+      textureSphereBg.anisotropy = 16;
+      const geometrySphereBg = new THREE.SphereGeometry(150, 32, 32);
+      const materialSphereBg = new THREE.MeshBasicMaterial({
+        side: THREE.BackSide,
+        map: textureSphereBg,
+        fog: false
+      });
+      this.sphereBg = new THREE.Mesh(geometrySphereBg, materialSphereBg);
+      this.sphereBg.position.set(0, 50, 0);
+      this.scene.add(this.sphereBg);
+
+      // Terrain
+      const textureTerrain = loader.load('');
+      textureTerrain.rotation = THREE.MathUtils.degToRad(5);
+      this.terrainGeometry = new THREE.PlaneGeometry(70, 70, 20, 20);
+      const terrainMaterial = new THREE.MeshBasicMaterial({
+        map: textureTerrain,
+        fog: true
+      });
+      this.terrain = new THREE.Mesh(this.terrainGeometry, terrainMaterial);
+      this.terrain.rotation.x = -0.47 * Math.PI;
+      this.terrain.rotation.z = THREE.MathUtils.degToRad(90);
+      this.scene.add(this.terrain);
+
+      const t_vertex_Array = this.terrainGeometry.attributes.position
+        .array as Float32Array;
+      this.terrainGeometry.setAttribute(
+        'myZ',
+        new THREE.BufferAttribute(new Float32Array(t_vertex_Array.length / 3), 1)
+      );
+      const t_myZ_Array = this.terrainGeometry.getAttribute('myZ')
+        .array as Float32Array;
+      for (let i = 0; i < t_vertex_Array.length; i++) {
+        t_myZ_Array[i] = THREE.MathUtils.randInt(0, 5);
+      }
+
+      const terrainLine = new THREE.LineSegments(
+        this.terrainGeometry,
+        new THREE.LineBasicMaterial({
+          color: '#fff',
+          fog: false
+        })
+      );
+      terrainLine.rotation.x = -0.47 * Math.PI;
+      terrainLine.rotation.z = THREE.MathUtils.degToRad(90);
+      this.scene.add(terrainLine);
+
+      // Stars
+      this.linesGeometry = new THREE.BufferGeometry();
+      this.linesGeometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(new Float32Array(6 * this.lineTotal), 3)
+      );
+      this.linesGeometry.setAttribute(
+        'velocity',
+        new THREE.BufferAttribute(new Float32Array(2 * this.lineTotal), 1)
+      );
+      this.l_positionAttr = this.linesGeometry.getAttribute(
+        'position'
+      ) as THREE.BufferAttribute;
+      this.l_vertex_Array = this.l_positionAttr.array as Float32Array;
+      this.l_velocity_Array = this.linesGeometry.getAttribute('velocity')
+        .array as Float32Array;
+
+      for (let i = 0; i < this.lineTotal; i++) {
+        let x = THREE.MathUtils.randInt(-100, 100);
+        let y = THREE.MathUtils.randInt(10, 40);
+        if (x < 7 && x > -7 && y < 20) x += 14;
+        let z = THREE.MathUtils.randInt(0, -300);
+
+        this.l_vertex_Array[6 * i + 0] = this.l_vertex_Array[6 * i + 3] = x;
+        this.l_vertex_Array[6 * i + 1] = this.l_vertex_Array[6 * i + 4] = y;
+        this.l_vertex_Array[6 * i + 2] = this.l_vertex_Array[6 * i + 5] = z;
+
+        this.l_velocity_Array[2 * i] = this.l_velocity_Array[2 * i + 1] = 0;
+      }
+
+      const starsMaterial = new THREE.LineBasicMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0.5,
+        fog: false
+      });
+      const lines = new THREE.LineSegments(this.linesGeometry, starsMaterial);
+      this.scene.add(lines);
+
+      this.addEvents();
+      this.limitFPS(1 / 60);
+    }
+
+    private limitFPS(interval: number) {
+      requestAnimationFrame(() => this.limitFPS(interval));
+      this.delta += this.clock.getDelta();
+
+      if (this.delta > interval) {
+        this.animate();
+        this.delta = this.delta % interval;
+      }
+    }
+
+    private animate() {
+      this.planet.rotation.y += 0.002;
+      this.sphereBg.rotation.x += 0.002;
+      this.sphereBg.rotation.y += 0.002;
+      this.sphereBg.rotation.z += 0.002;
+
+      // Moon Animation
+      this.moon.rotation.y -= 0.007;
+      this.moon.rotation.x -= 0.007;
+      this.moon.position.x = 15 * Math.cos(this.t);
+      this.moon.position.z = 20 * Math.sin(this.t) - 35;
+      this.t += 0.015;
+
+      // Terrain Animation
+      const t_vertex_Array = this.terrainGeometry.attributes.position
+        .array as Float32Array;
+      const t_myZ_Array = this.terrainGeometry.getAttribute('myZ')
+        .array as Float32Array;
+
+      for (let i = 0; i < t_vertex_Array.length; i++) {
+        t_vertex_Array[i * 3 + 2] =
+          Math.sin(i + this.count * 0.0003) *
+          (t_myZ_Array[i] - t_myZ_Array[i] * 0.5);
+        this.count += 0.1;
+      }
+
+      // Stars Animation
+      for (let i = 0; i < this.lineTotal; i++) {
+        this.l_velocity_Array[2 * i] += 0.0049;
+        this.l_velocity_Array[2 * i + 1] += 0.005;
+
+        this.l_vertex_Array[6 * i + 2] += this.l_velocity_Array[2 * i];
+        this.l_vertex_Array[6 * i + 5] += this.l_velocity_Array[2 * i + 1];
+
+        if (this.l_vertex_Array[6 * i + 2] > 50) {
+          this.l_vertex_Array[6 * i + 2] = this.l_vertex_Array[6 * i + 5] =
+            THREE.MathUtils.randInt(-200, 10);
+          this.l_velocity_Array[2 * i] = 0;
+          this.l_velocity_Array[2 * i + 1] = 0;
+        }
+      }
+
+      // Camera Movement
+      this.camera.position.x += this.cameraDx;
+      this.camera.position.y =
+        -1.2 * (1 - Math.abs(this.frame / 2000 - 0.5) / 0.5);
+      this.camera.lookAt(0, 0, 0);
+      this.frame += 8;
+      if (this.frame > 2000) this.frame = 0;
+      if (this.camera.position.x > 18) this.cameraDx = -this.cameraDx;
+      if (this.camera.position.x < -18) this.cameraDx = Math.abs(this.cameraDx);
+
+      this.l_positionAttr.needsUpdate = true;
+      this.terrainGeometry.attributes.position.needsUpdate = true;
+      this.renderer.render(this.scene, this.camera);
+    }
+
+    private addEvents() {
+      window.addEventListener('resize', () => {
+        clearTimeout(this.timeoutDebounce);
+        this.timeoutDebounce = window.setTimeout(() => this.onWindowResize(), 80);
+      });
+
+      const fsEnter = document.getElementById('fullscr');
+      if (fsEnter) {
+        let fullscreen = false;
+        fsEnter.addEventListener('click', e => {
+          e.preventDefault();
+          if (!fullscreen) {
+            fullscreen = true;
+            document.documentElement.requestFullscreen();
+            fsEnter.innerHTML = 'Exit Fullscreen';
+          } else {
+            fullscreen = false;
+            document.exitFullscreen();
+            fsEnter.innerHTML = 'Go Fullscreen';
+          }
+        });
+      }
+    }
+
+    private onWindowResize() {
+      this.camera.aspect =
+        this.container.clientWidth / this.container.clientHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(
+        this.container.clientWidth,
+        this.container.clientHeight
+      );
+    }
+  }
+
+  new App('canvas_container');
+</script>
